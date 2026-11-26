@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraKart Studio — Custom Print-on-Demand Merch</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#070D19',
+              900: '#0B1322',
+              800: '#111C30',
+              700: '#1A2942',
+              600: '#243757'
+            },
+            cyan: {
+              400: '#00E5FF',
+              500: '#06D6F2',
+              600: '#00B8D4'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-400 selection:text-navy-950">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-navy-950/90 backdrop-blur-md border-b border-[#1E2F4D]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <button id="nav-logo-btn" class="flex items-center gap-3 group text-left focus:outline-none">
+        <img src="images/aurakart.png" alt="AuraKart Studio Logo" class="h-10 w-10 rounded-lg object-cover border border-[#1E2F4D]" />
+        <div>
+          <div class="font-extrabold tracking-wide text-base sm:text-lg leading-none">
+            <span class="text-white">AURA</span><span class="text-cyan-400">KART</span>
+          </div>
+          <div class="text-[10px] tracking-[0.28em] text-cyan-400/80 font-semibold mt-0.5">STUDIO</div>
+        </div>
+      </button>
+
+      <!-- Main Nav Links -->
+      <nav class="hidden md:flex items-center gap-1">
+        <button data-nav="shop" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium transition-colors">Shop</button>
+        <button data-nav="customize" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium transition-colors">Customize</button>
+        <button id="nav-orders-btn" data-nav="orders" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium transition-colors hidden">My Orders</button>
+        <button id="nav-owner-btn" data-nav="owner" class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium transition-colors hidden">Owner Dashboard</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2.5">
+        <div class="relative hidden sm:block">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="global-search" type="text" placeholder="Search tees, hoodies..." class="input-surface pl-9 pr-3 py-1.5 rounded-lg text-sm w-44 lg:w-56" />
+        </div>
+
+        <button id="cart-btn" class="relative p-2 rounded-lg bg-navy-800 border border-[#1E2F4D] hover:border-cyan-400/60 transition-colors" aria-label="Shopping Cart">
+          <i data-lucide="shopping-cart" class="w-5 h-5 text-slate-200"></i>
+          <span id="cart-count" class="absolute -top-1.5 -right-1.5 bg-cyan-400 text-navy-950 text-[11px] font-bold px-1.5 py-0.5 rounded-full leading-none">0</span>
+        </button>
+
+        <button id="auth-btn" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-navy-800 border border-cyan-400/50 hover:bg-cyan-400 hover:text-navy-950 text-cyan-400 text-sm font-semibold transition-all">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span id="auth-btn-label">Login</span>
+        </button>
+
+        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-navy-800 border border-[#1E2F4D] text-slate-200" aria-label="Menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav" class="hidden md:hidden border-t border-[#1E2F4D] bg-navy-900 px-4 py-3 space-y-1">
+      <button data-nav="shop" class="mobile-nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:bg-navy-800">Shop</button>
+      <button data-nav="customize" class="mobile-nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:bg-navy-800">Customize</button>
+      <button id="mobile-orders-btn" data-nav="orders" class="mobile-nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:bg-navy-800 hidden">My Orders</button>
+      <button id="mobile-owner-btn" data-nav="owner" class="mobile-nav-link w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-slate-200 hover:bg-navy-800 hidden">Owner Dashboard</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1">
+
+    <!-- ==================== VIEW 1: SHOP / STOREFRONT ==================== -->
+    <section id="view-shop" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+      <!-- Hero Banner -->
+      <div class="card-surface rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
+        <div class="lg:col-span-6 h-64 sm:h-80 lg:h-[400px] relative overflow-hidden bg-navy-950">
+          <img src="images/hero.jpg" alt="Custom Printed Streetwear" class="w-full h-full object-cover object-top" />
+          <div class="absolute inset-0 bg-gradient-to-t from-navy-950/70 via-transparent to-transparent"></div>
+        </div>
+        <div class="lg:col-span-6 p-6 sm:p-10 space-y-5">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-400/10 text-cyan-400 border border-cyan-400/30">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Printrove Powered • Zero-Waste Custom Merch
+          </span>
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+            Wear Your Story.<br />
+            <span class="text-cyan-400">Printed on Demand.</span>
+          </h1>
+          <p class="text-slate-400 text-sm sm:text-base max-w-lg">
+            Shop curated apparel or open the Customize Studio to add your name, upload your own artwork, or describe a custom design for our team to mock up before printing.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="hero-customize-btn" class="px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-navy-950 font-bold text-sm transition-all cyan-glow flex items-center gap-2">
+              <i data-lucide="wand-2" class="w-4 h-4"></i> Start Customizing
+            </button>
+            <button id="hero-browse-btn" class="px-5 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white border border-[#243757] font-semibold text-sm transition-colors flex items-center gap-2">
+              Explore Collection <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Filter & Heading -->
+      <div id="catalog-section" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Trending Originals</h2>
+            <p class="text-sm text-slate-400">Order as-is or customize any blank with your own text, photo, or design idea.</p>
+          </div>
+          <div id="category-pills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CUSTOMIZE STUDIO ==================== -->
+    <section id="view-customize" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Customize Studio</h1>
+          <p class="text-sm text-slate-400">Preview your text or artwork live, or describe a custom concept for a free sample proof before printing.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Product:</label>
+          <select id="cust-product-select" class="input-surface px-3 py-2 rounded-lg text-sm font-medium"></select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Live Product Canvas -->
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 sm:p-8 flex flex-col items-center justify-between min-h-[520px]">
+          <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-4">
+            <span id="cust-selected-title" class="font-semibold text-white text-sm">Oversized Heavy Tee • ₹799</span>
+            <span class="px-2.5 py-1 rounded-full bg-navy-900 border border-[#243757]">Print Area Preview</span>
+          </div>
+
+          <!-- Garment Preview Stage -->
+          <div id="cust-canvas-stage" class="relative w-full max-w-md aspect-square rounded-2xl overflow-hidden flex items-center justify-center border border-[#1E2F4D] bg-navy-900">
+            <img id="cust-product-img" src="images/tee.jpg" alt="Product Canvas" class="w-full h-full object-cover transition-all duration-300" />
+            <div id="cust-color-tint" class="absolute inset-0 pointer-events-none mix-blend-multiply opacity-0 transition-opacity"></div>
+
+            <!-- Dotted Print Area Box -->
+            <div id="print-area-box" class="absolute w-44 h-52 sm:w-48 sm:h-56 border-2 border-dashed border-cyan-400/60 rounded-lg flex flex-col items-center justify-center p-3 text-center bg-navy-950/35 backdrop-blur-[1px]">
+              <div id="preview-side-badge" class="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-navy-950 border border-cyan-400/50 text-[10px] font-bold text-cyan-400 uppercase tracking-wider">FRONT</div>
+
+              <!-- Uploaded Image or Sample Image Placeholder -->
+              <div id="preview-img-wrapper" class="flex flex-col items-center justify-center mb-2">
+                <img id="preview-uploaded-img" src="" alt="Uploaded Preview" class="hidden max-h-24 max-w-full object-contain rounded" />
+                <div id="preview-sample-img-placeholder" class="flex flex-col items-center text-slate-300/80">
+                  <i data-lucide="image" class="w-8 h-8 mb-1 text-cyan-400/70"></i>
+                  <span class="text-[11px] font-bold tracking-widest uppercase">SAMPLE IMAGE</span>
+                </div>
+              </div>
+
+              <!-- Custom Text or Sample Text Placeholder -->
+              <div id="preview-text-display" class="text-sm font-bold tracking-wider uppercase break-words max-w-full text-slate-200/85">
+                SAMPLE TEXT
+              </div>
+            </div>
+          </div>
+
+          <!-- Front / Back & Garment Color Swatches -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-4 mt-6 pt-4 border-t border-[#1E2F4D]">
+            <div class="inline-flex rounded-xl bg-navy-950 p-1 border border-[#1E2F4D]">
+              <button id="side-front-btn" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-cyan-400 text-navy-950 transition-all">FRONT</button>
+              <button id="side-back-btn" class="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all">BACK</button>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs text-slate-400 font-medium">Garment Color:</span>
+              <div id="garment-swatches" class="flex items-center gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: 3 Customization Options -->
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 sm:p-6 space-y-6">
+          <div class="flex items-center justify-between border-b border-[#1E2F4D] pb-3">
+            <h2 class="text-lg font-bold text-white">Your Customizer</h2>
+            <button id="cust-reset-btn" class="text-xs text-slate-400 hover:text-cyan-400 flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+            </button>
+          </div>
+
+          <!-- Option 1: Your Text -->
+          <div class="space-y-3">
+            <label class="block text-sm font-semibold text-white">1. Your Text</label>
+            <input id="cust-text-input" type="text" placeholder="Enter your name or custom text..." maxlength="40" class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="block text-xs text-slate-400 mb-1">Font Style</span>
+                <select id="cust-font-select" class="input-surface w-full px-3 py-2 rounded-lg text-xs">
+                  <option value="font-sans">Modern Sans</option>
+                  <option value="font-serif">Editorial Serif</option>
+                  <option value="font-mono">Tech Mono</option>
+                </select>
+              </div>
+              <div>
+                <span class="block text-xs text-slate-400 mb-1">Text Color</span>
+                <div id="text-color-swatches" class="flex items-center gap-1.5 pt-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Option 2: Your Photo or Design -->
+          <div class="space-y-2.5 pt-2 border-t border-[#1E2F4D]">
+            <label class="block text-sm font-semibold text-white">2. Your Photo or Design</label>
+            <label for="cust-file-input" class="flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-[#243757] hover:border-cyan-400/70 bg-navy-900/70 cursor-pointer transition-colors text-center">
+              <i data-lucide="upload-cloud" class="w-7 h-7 text-cyan-400 mb-1.5"></i>
+              <span class="text-xs font-medium text-slate-200">Click to upload photo or artwork, or <span class="text-cyan-400 underline">browse</span></span>
+              <span class="text-[11px] text-slate-400 mt-1">Supports PNG, JPEG, SVG</span>
+              <input id="cust-file-input" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div id="cust-uploaded-file-info" class="hidden items-center justify-between text-xs bg-navy-900 px-3 py-2 rounded-lg border border-cyan-400/30">
+              <span id="cust-uploaded-filename" class="text-cyan-400 truncate max-w-[200px]"></span>
+              <button id="cust-clear-upload-btn" class="text-slate-400 hover:text-rose-400">Remove</button>
+            </div>
+          </div>
+
+          <!-- Option 3: Describe Your Design -->
+          <div class="space-y-2.5 pt-2 border-t border-[#1E2F4D]">
+            <div class="flex items-center justify-between">
+              <label class="block text-sm font-semibold text-white">3. Describe Your Design</label>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-cyan-400/10 text-cyan-400 font-medium">Free Sample Proof</span>
+            </div>
+            <textarea id="cust-describe-input" rows="3" placeholder="e.g., Minimalist Spider-Man logo on the chest, neon cyan & white..." class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm resize-none"></textarea>
+            <p class="text-[11px] text-slate-400">Don't have a design file? Describe what you want. We'll create a sample mockup and show it in your login for approval before printing.</p>
+          </div>
+
+          <!-- Delivery Info for Direct Custom Order -->
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-[#1E2F4D]">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Size</label>
+              <select id="cust-size-select" class="input-surface w-full px-3 py-2 rounded-lg text-xs">
+                <option value="S">S (Chest 38")</option>
+                <option value="M" selected>M (Chest 40")</option>
+                <option value="L">L (Chest 42")</option>
+                <option value="XL">XL (Chest 44")</option>
+                <option value="XXL">XXL (Chest 46")</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Your City / Location</label>
+              <input id="cust-city-input" type="text" placeholder="e.g., Vijayawada" class="input-surface w-full px-3 py-2 rounded-lg text-xs" />
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <button id="cust-add-cart-btn" class="px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white border border-[#243757] font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i> Add to Cart
+            </button>
+            <button id="cust-request-proof-btn" class="px-4 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-navy-950 font-bold text-sm transition-all cyan-glow flex items-center justify-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Request Sample Design
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CUSTOMER ORDERS & PROOF APPROVAL ==================== -->
+    <section id="view-orders" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white">My Orders & Design Proofs</h1>
+          <p class="text-sm text-slate-400">Track live order statuses and approve custom sample mockups before printing.</p>
+        </div>
+        <button id="orders-go-customize-btn" class="px-4 py-2 rounded-xl bg-cyan-400 text-navy-950 font-bold text-xs sm:text-sm hover:bg-cyan-500 transition-colors self-start">
+          + New Custom Order
+        </button>
+      </div>
+
+      <div id="customer-orders-list" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: OWNER DASHBOARD ==================== -->
+    <section id="view-owner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Owner Sidebar -->
+        <aside class="lg:col-span-3 card-surface rounded-2xl p-4 space-y-2">
+          <div class="px-3 py-2 border-b border-[#1E2F4D] mb-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-400">Owner Portal</div>
+            <div class="text-sm font-semibold text-white">AuraKart Admin</div>
+          </div>
+          <button data-owner-tab="orders" class="owner-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold bg-cyan-400/15 text-cyan-400 border border-cyan-400/30">
+            <i data-lucide="package" class="w-4 h-4"></i> Orders & Proofs
+          </button>
+          <button data-owner-tab="catalog" class="owner-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800">
+            <i data-lucide="layers" class="w-4 h-4"></i> Products & Categories
+          </button>
+          <button id="owner-reset-demo-btn" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-rose-400 hover:bg-navy-800 mt-4">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Reset Demo Data
+          </button>
+        </aside>
+
+        <!-- Owner Main Content -->
+        <div class="lg:col-span-9 space-y-6">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="card-surface rounded-2xl p-4">
+              <div class="text-xs text-slate-400 font-medium">Total Orders</div>
+              <div id="kpi-total-orders" class="text-2xl font-extrabold text-white mt-1">0</div>
+            </div>
+            <div class="card-surface rounded-2xl p-4">
+              <div class="text-xs text-slate-400 font-medium">Pending Proofs</div>
+              <div id="kpi-pending-proofs" class="text-2xl font-extrabold text-cyan-400 mt-1">0</div>
+            </div>
+            <div class="card-surface rounded-2xl p-4">
+              <div class="text-xs text-slate-400 font-medium">In Production</div>
+              <div id="kpi-in-production" class="text-2xl font-extrabold text-emerald-400 mt-1">0</div>
+            </div>
+            <div class="card-surface rounded-2xl p-4">
+              <div class="text-xs text-slate-400 font-medium">Total Revenue</div>
+              <div id="kpi-revenue" class="text-2xl font-extrabold text-white mt-1">₹0</div>
+            </div>
+          </div>
+
+          <!-- Owner Sub-Tab 1: Orders & Proofs -->
+          <div id="owner-tab-orders" class="space-y-4">
+            <!-- Filter & Sort Bar -->
+            <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center gap-3">
+              <div class="relative flex-1 min-w-[180px]">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="owner-order-search" type="text" placeholder="Search Order ID (AKS-A001) or customer..." class="input-surface w-full pl-9 pr-3 py-2 rounded-lg text-sm" />
+              </div>
+              <select id="owner-location-filter" class="input-surface px-3 py-2 rounded-lg text-sm">
+                <option value="all">All Locations</option>
+              </select>
+              <select id="owner-status-filter" class="input-surface px-3 py-2 rounded-lg text-sm">
+                <option value="all">All Statuses</option>
+                <option value="Proof Pending">Proof Pending</option>
+                <option value="Proof Ready">Proof Ready</option>
+                <option value="Approved">Approved</option>
+                <option value="Printing">Printing</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+              </select>
+              <select id="owner-sort-select" class="input-surface px-3 py-2 rounded-lg text-sm">
+                <option value="id-desc">Sort: Order ID (Newest)</option>
+                <option value="id-asc">Sort: Order ID (AKS-A001↑)</option>
+                <option value="loc-asc">Sort: Location (A–Z)</option>
+                <option value="loc-desc">Sort: Location (Z–A)</option>
+              </select>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="card-surface rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-[#1E2F4D] bg-navy-900/80 text-[11px] uppercase tracking-wider text-slate-400">
+                      <th class="py-3.5 px-4">Order ID</th>
+                      <th class="py-3.5 px-4">Customer</th>
+                      <th class="py-3.5 px-4">Location</th>
+                      <th class="py-3.5 px-4">Item & Design</th>
+                      <th class="py-3.5 px-4">Status</th>
+                      <th class="py-3.5 px-4 text-right">Proof / Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="owner-orders-tbody" class="divide-y divide-[#1E2F4D] text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Owner Sub-Tab 2: Products & Categories -->
+          <div id="owner-tab-catalog" class="hidden space-y-6">
+            <!-- Categories Manager -->
+            <div class="card-surface rounded-2xl p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h3 class="text-lg font-bold text-white">Merch Categories</h3>
+                <form id="add-category-form" class="flex items-center gap-2">
+                  <input id="new-category-input" type="text" placeholder="New category (e.g. Mugs)" class="input-surface px-3 py-2 rounded-lg text-sm" required />
+                  <button type="submit" class="px-4 py-2 rounded-lg bg-cyan-400 text-navy-950 font-bold text-sm hover:bg-cyan-500">Add</button>
+                </form>
+              </div>
+              <div id="owner-categories-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Products Manager -->
+            <div class="card-surface rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">Products Catalog</h3>
+                <button id="open-add-product-btn" class="px-4 py-2 rounded-lg bg-cyan-400 text-navy-950 font-bold text-sm hover:bg-cyan-500 flex items-center gap-1.5">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Add Product
+                </button>
+              </div>
+              <div id="owner-products-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS & DRAWERS ==================== -->
+
+  <!-- Auth Modal (Customer / Owner Login) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-2xl max-w-md w-full p-6 space-y-5 relative">
+      <button id="close-auth-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <div class="text-center space-y-1">
+        <h3 class="text-xl font-extrabold text-white">Sign in to AuraKart Studio</h3>
+        <p class="text-xs text-slate-400">Choose Customer or Owner access</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-navy-950 border border-[#1E2F4D]">
+        <button id="role-tab-customer" class="py-2 rounded-lg text-xs font-bold bg-cyan-400 text-navy-950">Customer Login</button>
+        <button id="role-tab-owner" class="py-2 rounded-lg text-xs font-bold text-slate-300">Owner Login</button>
+      </div>
+
+      <div class="flex items-center justify-center gap-4 text-xs">
+        <button type="button" id="auth-mode-signin" class="font-bold text-cyan-400 underline">Sign In</button>
+        <span class="text-slate-600">|</span>
+        <button type="button" id="auth-mode-signup" class="font-medium text-slate-400 hover:text-white">Create Account</button>
+      </div>
+
+      <form id="auth-form" class="space-y-3">
+        <div id="login-name-group" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+          <input id="login-name" type="text" value="Srinivas Rao" class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Email</label>
+          <input id="login-email" type="email" required placeholder="you@example.com" class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Password</label>
+          <input id="login-password" type="password" minlength="6" placeholder="Min 6 characters" class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div id="login-location-group" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">City / Location</label>
+          <input id="login-location" type="text" value="Hyderabad" class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-navy-950 font-bold text-sm transition-all">
+          Sign In
+        </button>
+      </form>
+
+      <div id="logout-section" class="hidden pt-3 border-t border-[#1E2F4D] text-center">
+        <button id="logout-btn" class="text-xs font-semibold text-rose-400 hover:underline">Sign out of current account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Drawer -->
+  <div id="cart-drawer" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-md bg-navy-900 border-l border-[#1E2F4D] h-full flex flex-col p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-[#1E2F4D]">
+        <h3 class="text-lg font-bold text-white">Your Cart</h3>
+        <button id="close-cart-btn" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="cart-items-list" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
+      <div class="pt-4 border-t border-[#1E2F4D] space-y-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-400">Total</span>
+          <span id="cart-total" class="text-xl font-extrabold text-cyan-400">₹0</span>
+        </div>
+        <input id="checkout-city" type="text" placeholder="Delivery City (e.g., Vijayawada)" class="input-surface w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        <button id="checkout-btn" class="w-full py-3 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-navy-950 font-bold text-sm transition-all">
+          Place Order
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Upload Sample Proof Modal -->
+  <div id="proof-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-2xl max-w-md w-full p-6 space-y-4 relative">
+      <button id="close-proof-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 class="text-lg font-bold text-white">Upload Sample Design Proof</h3>
+      <p id="proof-modal-order-info" class="text-xs text-cyan-400 font-semibold"></p>
+      <div id="proof-modal-prompt" class="p-3 rounded-xl bg-navy-950 border border-[#1E2F4D] text-xs text-slate-300"></div>
+
+      <form id="proof-upload-form" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Upload Sample Mockup Image</label>
+          <input id="proof-file-input" type="file" accept="image/*" class="input-surface w-full px-3 py-2 rounded-xl text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Designer Note for Customer</label>
+          <input id="proof-note-input" type="text" placeholder="e.g., Centered chest print, 10x10 inch scale" class="input-surface w-full px-3 py-2 rounded-xl text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-navy-950 font-bold text-sm">
+          Send Proof to Customer
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner Add/Edit Product Modal -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-surface rounded-2xl max-w-md w-full p-6 space-y-4 relative">
+      <button id="close-product-modal" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <h3 id="product-modal-title" class="text-lg font-bold text-white">Add New Product</h3>
+      <form id="product-form" class="space-y-3">
+        <input type="hidden" id="prod-edit-id" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Product Name</label>
+          <input id="prod-name-input" type="text" required placeholder="e.g., Boxy Drop-Shoulder Tee" class="input-surface w-full px-3 py-2 rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Category</label>
+            <select id="prod-cat-select" class="input-surface w-full px-3 py-2 rounded-xl text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Price (₹)</label>
+            <input id="prod-price-input" type="number" min="99" required placeholder="799" class="input-surface w-full px-3 py-2 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Product Image (Optional Upload)</label>
+          <input id="prod-img-input" type="file" accept="image/*" class="input-surface w-full px-3 py-2 rounded-xl text-xs" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-500 text-navy-950 font-bold text-sm">
+          Save Product
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#1E2F4D] bg-navy-950 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <div>© 2026 <span class="text-white font-semibold">AuraKart Studio</span> • Zero-Investment Print-on-Demand</div>
+      <div>Fulfilled via Printrove • Order IDs <span class="text-cyan-400 font-mono">AKS-A001+</span></div>
+    </div>
+  </footer>
+
+  <script src="js/supabase-config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

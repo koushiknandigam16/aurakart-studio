@@ -1,0 +1,26 @@
+body {
+      background-color: #070D19;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+    }
+    .cyan-glow {
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.18);
+    }
+    .card-surface {
+      background-color: #111C30;
+      border: 1px solid #1E2F4D;
+    }
+    .input-surface {
+      background-color: #0B1322;
+      border: 1px solid #243757;
+      color: #F8FAFC;
+    }
+    .input-surface:focus {
+      outline: none;
+      border-color: #00E5FF;
+      box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.2);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070D19; }
+    ::-webkit-scrollbar-thumb { background: #1E2F4D; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2D4670; }
